@@ -1,0 +1,15 @@
+# MathBattle .htaccess
+# Allow CORS for local development
+Header set Access-Control-Allow-Origin "*"
+Header set Access-Control-Allow-Methods "GET, POST, OPTIONS"
+Header set Access-Control-Allow-Headers "Content-Type"
+
+# PHP settings
+php_value upload_max_filesize 2M
+php_value post_max_size 2M
+
+# Prevent direct access to data directory
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^data/ - [F,L]
+</IfModule>

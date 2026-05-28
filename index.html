@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathBattle - เกมคณิตศาสตร์ออนไลน์</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700;900&family=Orbitron:wght@700;900&display=swap');
+
+  :root {
+    --bg:       #0a0a1a;
+    --bg2:      #111128;
+    --panel:    #16163a;
+    --border:   #2a2a6a;
+    --accent:   #7c3aed;
+    --accent2:  #06b6d4;
+    --gold:     #f59e0b;
+    --green:    #10b981;
+    --red:      #ef4444;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --glow:     0 0 20px rgba(124,58,237,0.5);
+    --glow2:    0 0 20px rgba(6,182,212,0.4);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Kanit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── Starfield ─────────────────────────────────────────── */
+  #stars {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(124,58,237,.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(6,182,212,.10) 0%, transparent 50%);
+  }
+  #stars::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 70%, rgba(255,255,255,.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 40%, rgba(255,255,255,.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 80%, rgba(255,255,255,.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 30%, rgba(255,255,255,.6) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 15% 60%, rgba(255,255,255,.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 45% 10%, rgba(255,255,255,.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 55%, rgba(255,255,255,.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 90%, rgba(255,255,255,.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 25% 35%, rgba(255,255,255,.5) 0%, transparent 100%);
+    animation: twinkle 4s infinite alternate;
+  }
+  @keyframes twinkle { to { opacity: .5; } }
+
+  /* ─── Layout ────────────────────────────────────────────── */
+  .container {
+    position: relative; z-index: 1;
+    max-width: 900px; margin: 0 auto;
+    padding: 20px 16px;
+  }
+
+  /* ─── Header ────────────────────────────────────────────── */
+  .header {
+    text-align: center;
+    padding: 40px 0 30px;
+  }
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(2rem, 8vw, 4rem);
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    letter-spacing: 2px;
+    position: relative;
+  }
+  .logo::after {
+    content: 'MATH BATTLE';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: blur(12px);
+    opacity: .5;
+    z-index: -1;
+  }
+  .tagline {
+    color: var(--muted);
+    font-size: .95rem;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  /* ─── Panels ────────────────────────────────────────────── */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+  .panel-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent2);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ─── Grid ──────────────────────────────────────────────── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* ─── Inputs ─────────────────────────────────────────────── */
+  .input-group { margin-bottom: 14px; }
+  .input-group label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
+  .input-group input {
+    width: 100%;
+    background: rgba(255,255,255,.05);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'Kanit', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .input-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,58,237,.2);
+  }
+
+  /* ─── Buttons ────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-family: 'Kanit', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #5b21b6);
+    color: #fff;
+    box-shadow: var(--glow);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(124,58,237,.7); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-secondary {
+    background: rgba(6,182,212,.15);
+    border: 1px solid var(--accent2);
+    color: var(--accent2);
+  }
+  .btn-secondary:hover { background: rgba(6,182,212,.25); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-sm { padding: 8px 16px; font-size: .88rem; border-radius: 8px; }
+  .btn-full { width: 100%; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none !important; }
+
+  /* ─── Player search results ──────────────────────────────── */
+  #search-results {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .player-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    transition: border-color .2s;
+  }
+  .player-card:hover { border-color: var(--accent); }
+  .player-name { font-weight: 600; }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+  }
+  .dot-online  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot-offline { background: var(--muted); }
+
+  /* ─── Leaderboard ────────────────────────────────────────── */
+  .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--border);
+    transition: all .2s;
+  }
+  .lb-row:hover { border-color: var(--gold); }
+  .lb-rank {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    min-width: 32px;
+  }
+  .rank-1 { color: var(--gold); }
+  .rank-2 { color: #9ca3af; }
+  .rank-3 { color: #b45309; }
+  .lb-name { flex: 1; font-weight: 600; }
+  .lb-wins {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
+  /* ─── Toast ──────────────────────────────────────────────── */
+  #toast {
+    position: fixed;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 14px 24px;
+    font-size: .95rem;
+    z-index: 1000;
+    transition: transform .3s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ─── Modal ──────────────────────────────────────────────── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    backdrop-filter: blur(6px);
+    z-index: 500;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px;
+    max-width: 420px;
+    width: 90%;
+    position: relative;
+    animation: modalIn .3s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(.9); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .modal h3 { font-size: 1.3rem; margin-bottom: 12px; }
+  .modal p  { color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+  .modal-btns { display: flex; gap: 12px; }
+  .modal-btns .btn { flex: 1; }
+
+  /* ─── Invite spinner ─────────────────────────────────────── */
+  .invite-spinner {
+    display: inline-block;
+    width: 18px; height: 18px;
+    border: 3px solid rgba(255,255,255,.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── Current user badge ─────────────────────────────────── */
+  #user-badge {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    background: rgba(124,58,237,.15);
+    border: 1px solid var(--accent);
+    border-radius: 50px;
+    padding: 8px 18px;
+    font-size: .9rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+  #user-badge .dot-online { animation: pulse 2s infinite; }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 4px var(--green); }
+    50%      { box-shadow: 0 0 10px var(--green); }
+  }
+
+  /* ─── Sections ───────────────────────────────────────────── */
+  #section-register, #section-lobby { }
+  #section-lobby { display: none; }
+
+  /* ─── Math icons floating ────────────────────────────────── */
+  .math-float {
+    position: fixed;
+    font-size: 1.5rem;
+    opacity: .06;
+    pointer-events: none;
+    z-index: 0;
+    animation: floatUp 12s infinite linear;
+    color: var(--accent2);
+  }
+  @keyframes floatUp {
+    from { transform: translateY(100vh) rotate(0deg); opacity: .06; }
+    to   { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<!-- Floating math symbols -->
+<script>
+  const symbols = ['∑','∫','π','√','÷','×','∞','≈','±','²','³'];
+  symbols.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'math-float';
+    el.textContent = s;
+    el.style.left = (Math.random() * 100) + 'vw';
+    el.style.animationDelay = (i * 1.5) + 's';
+    el.style.animationDuration = (10 + Math.random() * 8) + 's';
+    document.body.appendChild(el);
+  });
+</script>
+
+<div class="container">
+
+  <!-- ── Header ─────────────────────────────────────── -->
+  <div class="header">
+    <div class="logo">MATH BATTLE</div>
+    <div class="tagline">เกมคณิตศาสตร์ 1v1 ออนไลน์ · ท้าทายเพื่อนของคุณ!</div>
+  </div>
+
+  <!-- ── User badge ──────────────────────────────────── -->
+  <div id="user-badge">
+    <span class="status-dot dot-online"></span>
+    <span id="badge-name"></span>
+    <span style="color:var(--muted);font-size:.8rem;">กำลังออนไลน์</span>
+    <button class="btn btn-sm" style="margin-left:auto;background:rgba(255,255,255,.08);color:var(--muted);border:none;" onclick="logout()">ออก</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- REGISTER SECTION                                -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div id="section-register">
+    <div class="panel">
+      <div class="panel-title">🎮 เข้าสู่เกม</div>
+      <div class="input-group">
+        <label>ชื่อผู้เล่นของคุณ</label>
+        <input type="text" id="reg-name" placeholder="ใส่ชื่อ 1-20 ตัวอักษร" maxlength="20">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="register()">
+        ⚡ เข้าสู่เกม
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- LOBBY SECTION                                   -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div id="section-lobby">
+
+    <div class="grid2">
+
+      <!-- Search & Invite -->
+      <div class="panel">
+        <div class="panel-title">🔍 ค้นหาเพื่อน</div>
+        <div class="input-group">
+          <label>พิมพ์ชื่อเพื่อนที่ต้องการท้า</label>
+          <input type="text" id="search-input" placeholder="ชื่อเพื่อน..." oninput="searchPlayers()">
+        </div>
+        <div id="search-results">
+          <div style="color:var(--muted);font-size:.9rem;text-align:center;padding:20px">
+            พิมพ์ชื่อเพื่อนเพื่อค้นหา
+          </div>
+        </div>
+      </div>
+
+      <!-- Incoming invite + waiting -->
+      <div class="panel">
+        <div class="panel-title">📨 คำเชิญเข้าร่วม</div>
+        <div id="invite-box" style="color:var(--muted);font-size:.9rem;text-align:center;padding:40px 10px">
+          รอรับคำเชิญ...
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="panel">
+      <div class="panel-title">🏆 ตารางคะแนนสูงสุด (Top 5)</div>
+      <div id="leaderboard-list">
+        <div style="color:var(--muted);text-align:center;padding:20px">กำลังโหลด...</div>
+      </div>
+    </div>
+
+  </div><!-- /section-lobby -->
+
+</div><!-- /container -->
+
+<!-- ── Select topic/level modal ────────────────────────── -->
+<div class="modal-overlay" id="modal-topic">
+  <div class="modal">
+    <div id="modal-step-topic">
+      <h3 style="margin-bottom:16px">📚 เลือกหัวข้อ</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="btn btn-secondary" onclick="selectTopic('addition')">➕ การบวก</button>
+        <button class="btn btn-secondary" onclick="selectTopic('subtraction')">➖ การลบ</button>
+        <button class="btn btn-secondary" onclick="selectTopic('multiplication')">✖️ การคูณ</button>
+        <button class="btn btn-secondary" onclick="selectTopic('division')">➗ การหาร</button>
+        <button class="btn btn-secondary" style="grid-column:span 2" onclick="selectTopic('mixed')">🔀 ผสมทุกอย่าง</button>
+      </div>
+      <button class="btn btn-sm" style="margin-top:16px;width:100%;background:transparent;border:1px solid var(--border);color:var(--muted)" onclick="cancelTopic()">ยกเลิก</button>
+    </div>
+    <div id="modal-step-level" style="display:none">
+      <h3 style="margin-bottom:8px">⚙️ เลือกระดับความยาก</h3>
+      <p style="font-size:.85rem" id="topic-label-text"></p>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+        <button class="btn" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff" onclick="selectLevel('easy')">😊 ง่าย — ตัวเลข 1-10</button>
+        <button class="btn" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff" onclick="selectLevel('medium')">🤔 ปานกลาง — ตัวเลข 10-50</button>
+        <button class="btn" style="background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff" onclick="selectLevel('hard')">😤 ยาก — ตัวเลข 50-200</button>
+        <button class="btn" style="background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff" onclick="selectLevel('extreme')">💀 ยากมาก — ตัวเลข 100-999</button>
+      </div>
+      <button class="btn btn-sm" style="margin-top:12px;width:100%;background:transparent;border:1px solid var(--border);color:var(--muted)" onclick="backToTopic()">← กลับ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Invite response modal ───────────────────────────── -->
+<div class="modal-overlay" id="modal-invite">
+  <div class="modal">
+    <h3>⚔️ มีคำเชิญเข้ามา!</h3>
+    <p id="invite-msg"></p>
+    <div class="modal-btns">
+      <button class="btn btn-success" onclick="respondInvite(true)">✅ ยอมรับ</button>
+      <button class="btn btn-danger"  onclick="respondInvite(false)">❌ ปฏิเสธ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ───────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<script>
+// ─── Config ──────────────────────────────────────────────────
+const API = 'api.php';
+
+// ─── State ───────────────────────────────────────────────────
+let me = null;              // { id, name }
+let pendingGuest = null;    // player to invite
+let pendingRoom  = null;    // room after creation
+let selectedTopic = null;
+let incomingRoom = null;    // room from invite check
+let heartbeatTimer = null;
+let inviteCheckTimer = null;
+let invitePollTimer = null; // poll for room status after invite sent
+
+// ─── Helpers ─────────────────────────────────────────────────
+async function api(action, data = {}) {
+  try {
+    const res = await fetch(API + '?action=' + action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...data })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } catch(e) {
+    console.error('API error:', e);
+    return { ok: false, msg: 'เชื่อมต่อไม่ได้ — กรุณาเปิดผ่าน http://localhost/mathbattle/' };
+  }
+}
+
+function toast(msg, dur = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+function showModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function goToGame(roomId) {
+  window.location.href = `game.html?room=${roomId}&player=${me.id}&name=${encodeURIComponent(me.name)}`;
+}
+
+// ─── Persist session ──────────────────────────────────────────
+function saveSession(player) {
+  // Use a cookie instead of localStorage
+  document.cookie = `mb_player=${JSON.stringify(player)}; path=/; max-age=86400`;
+}
+function loadSession() {
+  const c = document.cookie.split(';').find(x => x.trim().startsWith('mb_player='));
+  if (!c) return null;
+  try { return JSON.parse(c.split('=').slice(1).join('=')); } catch { return null; }
+}
+function clearSession() {
+  document.cookie = 'mb_player=; path=/; max-age=0';
+}
+
+// ─── Register ─────────────────────────────────────────────────
+async function register() {
+  const name = document.getElementById('reg-name').value.trim();
+  if (!name) { toast('กรุณาใส่ชื่อ'); return; }
+  const btn = document.querySelector('#section-register .btn-primary');
+  btn.disabled = true;
+  btn.textContent = 'กำลังเชื่อมต่อ...';
+  const r = await api('register', { name });
+  btn.disabled = false;
+  btn.textContent = '⚡ เข้าสู่เกม';
+  if (r.ok) {
+    me = r.player;
+    saveSession(me);
+    showLobby();
+  } else {
+    toast('❌ ' + (r.msg || 'เชื่อมต่อไม่ได้ — ต้องเปิดผ่าน http://localhost/mathbattle/'));
+  }
+}
+
+function logout() {
+  clearSession();
+  me = null;
+  stopTimers();
+  document.getElementById('section-lobby').style.display = 'none';
+  document.getElementById('section-register').style.display = 'block';
+  document.getElementById('user-badge').style.display = 'none';
+}
+
+function showLobby() {
+  document.getElementById('section-register').style.display = 'none';
+  document.getElementById('section-lobby').style.display = 'block';
+  const badge = document.getElementById('user-badge');
+  badge.style.display = 'flex';
+  document.getElementById('badge-name').textContent = me.name;
+  startHeartbeat();
+  startInviteCheck();
+  loadLeaderboard();
+}
+
+// ─── Heartbeat ────────────────────────────────────────────────
+function startHeartbeat() {
+  heartbeatTimer = setInterval(() => {
+    if (me) api('heartbeat', { player_id: me.id });
+  }, 15000);
+  api('heartbeat', { player_id: me.id });
+}
+
+// ─── Search players ───────────────────────────────────────────
+let searchTimer = null;
+function searchPlayers() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(_doSearch, 300);
+}
+async function _doSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  if (!q) {
+    document.getElementById('search-results').innerHTML =
+      '<div style="color:var(--muted);font-size:.9rem;text-align:center;padding:20px">พิมพ์ชื่อเพื่อนเพื่อค้นหา</div>';
+    return;
+  }
+  const r = await api('search', { query: q, player_id: me.id });
+  const box = document.getElementById('search-results');
+  if (!r.ok || !r.players.length) {
+    box.innerHTML = '<div style="color:var(--muted);font-size:.9rem;text-align:center;padding:20px">ไม่พบผู้เล่น</div>';
+    return;
+  }
+  box.innerHTML = r.players.map(p => `
+    <div class="player-card">
+      <div>
+        <span class="status-dot ${p.online ? 'dot-online' : 'dot-offline'}"></span>
+        <span class="player-name">${esc(p.name)}</span>
+        <span style="color:var(--muted);font-size:.8rem;margin-left:6px">${p.online ? 'ออนไลน์' : 'ออฟไลน์'}</span>
+      </div>
+      <button class="btn btn-sm btn-primary" onclick="invitePlayer('${p.id}','${esc(p.name)}')" ${p.online ? '' : 'disabled'}>
+        ⚔️ ท้าทาย
+      </button>
+    </div>
+  `).join('');
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ─── Invite flow (host side) ──────────────────────────────────
+async function invitePlayer(guestId, guestName) {
+  pendingGuest = { id: guestId, name: guestName };
+  selectedTopic = null;
+  showModal('modal-topic');
+  document.getElementById('modal-step-topic').style.display = 'block';
+  document.getElementById('modal-step-level').style.display = 'none';
+}
+
+function cancelTopic() { closeModal('modal-topic'); pendingGuest = null; }
+function selectTopic(t) {
+  selectedTopic = t;
+  const labels = { addition:'การบวก', subtraction:'การลบ', multiplication:'การคูณ', division:'การหาร', mixed:'ผสมทุกอย่าง' };
+  document.getElementById('topic-label-text').textContent = 'หัวข้อ: ' + labels[t];
+  document.getElementById('modal-step-topic').style.display = 'none';
+  document.getElementById('modal-step-level').style.display = 'block';
+}
+function backToTopic() {
+  document.getElementById('modal-step-topic').style.display = 'block';
+  document.getElementById('modal-step-level').style.display = 'none';
+}
+
+async function selectLevel(level) {
+  closeModal('modal-topic');
+  if (!pendingGuest || !selectedTopic) return;
+  // Create room
+  const r = await api('create_room', {
+    host_id: me.id, host_name: me.name,
+    guest_id: pendingGuest.id, guest_name: pendingGuest.name,
+    topic: selectedTopic, level
+  });
+  if (!r.ok) { toast('❌ ' + r.msg); return; }
+  pendingRoom = r.room;
+  toast('📨 ส่งคำเชิญไปยัง ' + pendingGuest.name + ' แล้ว!');
+  // Show waiting status
+  showWaitingInvite(pendingRoom);
+  // Poll for guest response
+  pollRoomStatus(pendingRoom.id, 'host');
+}
+
+function showWaitingInvite(room) {
+  const box = document.getElementById('invite-box');
+  box.innerHTML = `
+    <div style="text-align:center">
+      <div style="margin-bottom:12px;font-size:.9rem;color:var(--muted)">รอ ${esc(room.guest_name)} ตอบรับ...</div>
+      <div class="invite-spinner"></div>
+      <button class="btn btn-sm btn-danger" style="margin-top:16px" onclick="cancelWaiting()">ยกเลิกคำเชิญ</button>
+    </div>`;
+}
+
+function cancelWaiting() {
+  clearInterval(invitePollTimer);
+  pendingRoom = null;
+  document.getElementById('invite-box').innerHTML =
+    '<div style="color:var(--muted);font-size:.9rem;text-align:center;padding:40px 10px">รอรับคำเชิญ...</div>';
+}
+
+function pollRoomStatus(roomId, role) {
+  clearInterval(invitePollTimer);
+  invitePollTimer = setInterval(async () => {
+    const r = await api('get_room', { room_id: roomId });
+    if (!r.ok || !r.room) return;
+    const room = r.room;
+    if (room.status === 'rejected') {
+      clearInterval(invitePollTimer);
+      toast('❌ ' + room.guest_name + ' ปฏิเสธคำเชิญ');
+      cancelWaiting();
+    } else if (room.status === 'topic_select' || room.status === 'card_select') {
+      clearInterval(invitePollTimer);
+      goToGame(roomId);
+    }
+  }, 2000);
+}
+
+// ─── Invite check (guest side) ────────────────────────────────
+function startInviteCheck() {
+  inviteCheckTimer = setInterval(async () => {
+    if (!me) return;
+    const r = await api('check_invite', { player_id: me.id });
+    if (r.ok && r.room) {
+      const room = r.room;
+      // Don't show again if already shown
+      if (incomingRoom && incomingRoom.id === room.id) return;
+      incomingRoom = room;
+      document.getElementById('invite-msg').textContent =
+        `${room.host_name} ท้าทายคุณ! หัวข้อ: ${topicLabel(room.topic)} · ระดับ: ${levelLabel(room.level)}`;
+      showModal('modal-invite');
+    }
+  }, 3000);
+}
+
+async function respondInvite(accept) {
+  closeModal('modal-invite');
+  if (!incomingRoom) return;
+  const r = await api('respond_invite', { room_id: incomingRoom.id, accept });
+  if (r.ok) {
+    if (accept) {
+      goToGame(incomingRoom.id);
+    } else {
+      toast('คุณปฏิเสธคำเชิญ');
+      incomingRoom = null;
+    }
+  }
+}
+
+// ─── Leaderboard ──────────────────────────────────────────────
+async function loadLeaderboard() {
+  const r = await api('leaderboard', {});
+  const box = document.getElementById('leaderboard-list');
+  if (!r.ok || !r.leaderboard.length) {
+    box.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px">ยังไม่มีข้อมูล — เริ่มเล่นเพื่อขึ้น Top 5!</div>';
+    return;
+  }
+  box.innerHTML = r.leaderboard.map((e, i) => `
+    <div class="lb-row">
+      <div class="lb-rank rank-${i+1}">${['🥇','🥈','🥉','4','5'][i]}</div>
+      <div class="lb-name">${esc(e.name)}</div>
+      <div class="lb-wins">${e.wins} ครั้ง</div>
+    </div>
+  `).join('');
+}
+
+// ─── Utilities ────────────────────────────────────────────────
+function topicLabel(t) {
+  return { addition:'บวก', subtraction:'ลบ', multiplication:'คูณ', division:'หาร', mixed:'ผสม' }[t] || t;
+}
+function levelLabel(l) {
+  return { easy:'ง่าย', medium:'ปานกลาง', hard:'ยาก', extreme:'ยากมาก' }[l] || l;
+}
+function stopTimers() {
+  clearInterval(heartbeatTimer);
+  clearInterval(inviteCheckTimer);
+  clearInterval(invitePollTimer);
+}
+
+// ─── Init ─────────────────────────────────────────────────────
+const saved = loadSession();
+if (saved && saved.id) {
+  me = saved;
+  showLobby();
+}
+
+document.getElementById('reg-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') register();
+});
+</script>
+
+</body>
+</html>

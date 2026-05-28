@@ -1,0 +1,47 @@
+[
+    {
+        "id": "22B459",
+        "host_id": "p_6a17b6d0b12875.74184457",
+        "host_name": "Supakron",
+        "guest_id": "p_6a17a5db9c6c80.42118047",
+        "guest_name": "อนันต์เทพ",
+        "topic": "mixed",
+        "level": "medium",
+        "status": "topic_select",
+        "questions": [
+            {
+                "question": "24 ÷ 12 = ?",
+                "answer": 2
+            },
+            {
+                "question": "28 ÷ 7 = ?",
+                "answer": 4
+            },
+            {
+                "question": "47 + 21 = ?",
+                "answer": 68
+            },
+            {
+                "question": "27 ÷ 9 = ?",
+                "answer": 3
+            },
+            {
+                "question": "10 ÷ 2 = ?",
+                "answer": 5
+            }
+        ],
+        "round": 0,
+        "scores": {
+            "p_6a17b6d0b12875.74184457": 0,
+            "p_6a17a5db9c6c80.42118047": 0
+        },
+        "cards_used": [],
+        "host_card": null,
+        "guest_card": null,
+        "host_ready": false,
+        "guest_ready": false,
+        "round_winner": null,
+        "created": 1779939052,
+        "updated": 1779939056
+    }
+]

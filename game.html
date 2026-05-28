@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathBattle · เกม</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700;900&family=Orbitron:wght@700;900&display=swap');
+
+  :root {
+    --bg:      #0a0a1a;
+    --bg2:     #111128;
+    --panel:   #16163a;
+    --border:  #2a2a6a;
+    --accent:  #7c3aed;
+    --accent2: #06b6d4;
+    --gold:    #f59e0b;
+    --green:   #10b981;
+    --red:     #ef4444;
+    --text:    #e2e8f0;
+    --muted:   #64748b;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Kanit',sans-serif;
+    background:var(--bg);color:var(--text);
+    min-height:100vh;overflow-x:hidden;
+  }
+
+  /* ─── Starfield ─── */
+  #stars{position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(ellipse at 20% 50%,rgba(124,58,237,.15) 0%,transparent 60%),
+               radial-gradient(ellipse at 80% 20%,rgba(6,182,212,.10) 0%,transparent 50%);}
+
+  .container{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:16px}
+
+  /* ─── Top bar ─── */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;
+    padding:12px 20px;margin-bottom:20px;
+  }
+  .topbar-logo{font-family:'Orbitron',sans-serif;font-size:1.1rem;font-weight:900;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .vs-badge{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:900;
+  }
+  .player-name-display{font-weight:700;font-size:.95rem;}
+  .score-num{
+    font-family:'Orbitron',sans-serif;font-size:1.6rem;font-weight:900;
+    color:var(--gold);text-shadow:0 0 12px rgba(245,158,11,.5);
+  }
+  .score-block{text-align:center;}
+  .score-block .label{font-size:.75rem;color:var(--muted);}
+
+  /* ─── Round badge ─── */
+  .round-badge{
+    display:inline-block;
+    background:rgba(124,58,237,.2);border:1px solid var(--accent);
+    border-radius:50px;padding:4px 16px;font-size:.85rem;
+    color:var(--accent2);font-weight:700;
+  }
+
+  /* ─── Section panels ─── */
+  .section{display:none;}
+  .section.active{display:block;}
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:28px;margin-bottom:20px;position:relative;overflow:hidden;
+  }
+  .panel::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+  }
+  .panel-title{font-size:1.15rem;font-weight:700;color:var(--accent2);margin-bottom:18px;}
+  .center{text-align:center;}
+
+  /* ─── Cards grid ─── */
+  .cards-grid{
+    display:grid;grid-template-columns:repeat(5,1fr);gap:14px;
+    margin-bottom:16px;
+  }
+  @media(max-width:600px){.cards-grid{grid-template-columns:repeat(3,1fr);}}
+  .card{
+    aspect-ratio:.7;
+    background:linear-gradient(145deg,#1e1e4a,#2a2a6a);
+    border:2px solid var(--border);border-radius:14px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    cursor:pointer;transition:all .25s;position:relative;overflow:hidden;
+    user-select:none;
+  }
+  .card::before{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(135deg,rgba(124,58,237,.15),rgba(6,182,212,.1));
+    opacity:0;transition:opacity .25s;
+  }
+  .card:hover:not(.used):not(.disabled){
+    border-color:var(--accent2);transform:translateY(-6px);
+    box-shadow:0 8px 24px rgba(6,182,212,.3);
+  }
+  .card:hover::before{opacity:1;}
+  .card.selected{border-color:var(--green);box-shadow:0 0 20px rgba(16,185,129,.4);}
+  .card.used{opacity:.25;cursor:not-allowed;filter:grayscale(1);}
+  .card .card-icon{font-size:2rem;margin-bottom:8px;}
+  .card .card-label{font-size:.75rem;color:var(--muted);font-weight:600;}
+  .card .card-num{
+    font-family:'Orbitron',sans-serif;font-size:1.2rem;color:var(--accent2);font-weight:700;
+  }
+
+  /* ─── Timer ring ─── */
+  .timer-wrap{display:flex;justify-content:center;margin:16px 0;}
+  .timer-svg{width:90px;height:90px;}
+  .timer-track{fill:none;stroke:rgba(255,255,255,.1);stroke-width:7;}
+  .timer-bar{fill:none;stroke-width:7;stroke-linecap:round;
+    stroke-dasharray:220;stroke-dashoffset:0;transition:stroke .5s;
+    transform:rotate(-90deg);transform-origin:50% 50%;}
+  .timer-text{font-family:'Orbitron',sans-serif;font-size:1.3rem;font-weight:700;
+    dominant-baseline:middle;text-anchor:middle;fill:var(--text);}
+
+  /* ─── Countdown display ─── */
+  .big-countdown{
+    font-family:'Orbitron',sans-serif;font-size:5rem;font-weight:900;
+    text-align:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    animation:pulse-count .8s ease-in-out infinite alternate;
+    line-height:1;
+  }
+  @keyframes pulse-count{from{transform:scale(1)}to{transform:scale(1.08)}}
+
+  /* ─── Question display ─── */
+  .question-box{
+    background:rgba(255,255,255,.04);border:1px solid var(--border);
+    border-radius:14px;padding:28px;text-align:center;margin-bottom:20px;
+  }
+  .question-text{
+    font-family:'Orbitron',sans-serif;
+    font-size:clamp(1.5rem,5vw,2.8rem);font-weight:900;
+    color:var(--accent2);letter-spacing:2px;
+    text-shadow:0 0 20px rgba(6,182,212,.4);
+  }
+  .answer-input{
+    width:100%;background:rgba(255,255,255,.07);
+    border:2px solid var(--border);border-radius:12px;
+    padding:16px 20px;color:var(--text);
+    font-family:'Orbitron',sans-serif;font-size:1.6rem;font-weight:700;
+    text-align:center;outline:none;transition:all .2s;
+  }
+  .answer-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,58,237,.2);}
+  .answer-input.correct{border-color:var(--green);box-shadow:0 0 20px rgba(16,185,129,.4);}
+  .answer-input.wrong  {border-color:var(--red);  box-shadow:0 0 20px rgba(239,68,68,.4); animation:shake .3s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+  /* ─── Buttons ─── */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:12px 24px;border-radius:10px;font-family:'Kanit',sans-serif;
+    font-size:1rem;font-weight:600;cursor:pointer;border:none;
+    transition:all .2s;white-space:nowrap;
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#5b21b6);color:#fff;
+    box-shadow:0 0 20px rgba(124,58,237,.5);}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 30px rgba(124,58,237,.7);}
+  .btn-full{width:100%;}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;}
+  .btn-send{
+    background:linear-gradient(135deg,var(--green),#059669);color:#fff;font-size:1.1rem;
+  }
+  .btn-send:hover{transform:translateY(-2px);}
+
+  /* ─── Round result ─── */
+  .result-banner{
+    padding:24px;border-radius:14px;text-align:center;margin-bottom:16px;
+    animation:fadeIn .4s;
+  }
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .result-win {background:rgba(16,185,129,.15);border:2px solid var(--green);}
+  .result-lose{background:rgba(239,68,68,.15) ;border:2px solid var(--red);}
+  .result-draw{background:rgba(245,158,11,.15);border:2px solid var(--gold);}
+  .result-icon{font-size:3rem;margin-bottom:8px;}
+  .result-text{font-size:1.3rem;font-weight:700;}
+
+  /* ─── Final scoreboard ─── */
+  .score-table{width:100%;border-collapse:collapse;margin-bottom:20px;}
+  .score-table th{padding:12px;text-align:center;color:var(--muted);font-size:.85rem;
+    border-bottom:1px solid var(--border);}
+  .score-table td{padding:14px 12px;text-align:center;border-bottom:1px solid rgba(255,255,255,.05);}
+  .score-table tr.winner td{color:var(--gold);}
+  .score-table .big-score{font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:900;}
+
+  /* ─── Status text ─── */
+  .status-text{color:var(--muted);font-size:.9rem;text-align:center;margin-top:12px;}
+
+  /* ─── Spinner ─── */
+  .spinner{display:inline-block;width:24px;height:24px;
+    border:3px solid rgba(255,255,255,.2);border-top-color:var(--accent2);
+    border-radius:50%;animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ─── VS overlay for question reveal ─── */
+  .reveal-vs{
+    display:flex;align-items:center;justify-content:space-around;
+    margin:16px 0;gap:10px;
+  }
+  .card-reveal{
+    flex:1;background:rgba(255,255,255,.04);border:1px solid var(--border);
+    border-radius:12px;padding:16px 10px;text-align:center;
+  }
+  .card-reveal .q-num{font-size:.8rem;color:var(--muted);}
+  .card-reveal .q-text{font-size:1rem;font-weight:700;margin-top:4px;}
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<div class="container">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-logo">MATH ⚔</div>
+      <div id="round-indicator" class="round-badge">รอบที่ 1/5</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div class="score-block">
+        <div class="label" id="my-name-label">คุณ</div>
+        <div class="score-num" id="my-score">0</div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="score-block">
+        <div class="label" id="opp-name-label">คู่แข่ง</div>
+        <div class="score-num" id="opp-score">0</div>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:.75rem;color:var(--muted)">หัวข้อ</div>
+      <div id="topic-display" style="font-weight:700;font-size:.9rem;color:var(--accent2)">-</div>
+      <div id="level-display" style="font-size:.75rem;color:var(--muted)">-</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- SECTION: Waiting for opponent to join          -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div class="section active" id="sec-waiting">
+    <div class="panel center">
+      <div style="font-size:2rem;margin-bottom:16px">⏳</div>
+      <div style="font-size:1.2rem;font-weight:700;margin-bottom:8px">รอคู่แข่งเข้าร่วม...</div>
+      <div class="spinner" style="margin:16px auto"></div>
+      <div class="status-text" id="wait-msg">กำลังเชื่อมต่อ...</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- SECTION: Card selection                        -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div class="section" id="sec-cards">
+    <div class="panel">
+      <div class="panel-title">🃏 เลือกการ์ดสำหรับรอบนี้</div>
+
+      <!-- Timer -->
+      <div class="timer-wrap">
+        <svg class="timer-svg" viewBox="0 0 80 80">
+          <circle class="timer-track" cx="40" cy="40" r="35"/>
+          <circle class="timer-bar" id="card-timer-bar" cx="40" cy="40" r="35"/>
+          <text class="timer-text" id="card-timer-text" x="40" y="40">30</text>
+        </svg>
+      </div>
+      <div style="text-align:center;font-size:.85rem;color:var(--muted);margin-bottom:16px">
+        มีเวลา 30 วินาที ในการเลือกการ์ด — คุณมองไม่เห็นโจทย์จนกว่าจะเริ่มรอบ!
+      </div>
+
+      <div class="cards-grid" id="cards-grid"></div>
+      <div class="status-text" id="card-status"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- SECTION: Waiting for opponent card            -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div class="section" id="sec-wait-opp">
+    <div class="panel center">
+      <div style="font-size:2rem;margin-bottom:12px">✅</div>
+      <div style="font-size:1.1rem;font-weight:700;margin-bottom:6px">คุณเลือกการ์ดแล้ว!</div>
+      <div class="status-text">รอคู่แข่งเลือกการ์ด...</div>
+      <div class="spinner" style="margin:16px auto"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- SECTION: Countdown                            -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div class="section" id="sec-countdown">
+    <div class="panel center">
+      <div style="font-size:1rem;color:var(--muted);margin-bottom:12px">ทั้งสองฝ่ายพร้อมแล้ว! เตรียมพร้อม...</div>
+      <div class="reveal-vs" id="reveal-cards"></div>
+      <div class="big-countdown" id="big-count">5</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- SECTION: Playing (answer question)            -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div class="section" id="sec-playing">
+    <div class="panel">
+      <div class="panel-title center">⚡ ตอบคำถาม!</div>
+
+      <div class="timer-wrap">
+        <svg class="timer-svg" viewBox="0 0 80 80">
+          <circle class="timer-track" cx="40" cy="40" r="35"/>
+          <circle class="timer-bar" id="play-timer-bar" cx="40" cy="40" r="35"/>
+          <text class="timer-text" id="play-timer-text" x="40" y="40">60</text>
+        </svg>
+      </div>
+
+      <div class="question-box">
+        <div class="question-text" id="question-text">?</div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <input type="number" class="answer-input" id="answer-input"
+               placeholder="พิมพ์คำตอบ..." inputmode="numeric"
+               onkeydown="handleAnswerKey(event)">
+        <button class="btn btn-send" onclick="submitAnswer()">➤</button>
+      </div>
+      <div class="status-text" id="play-status" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- SECTION: Round result                         -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div class="section" id="sec-round-end">
+    <div class="panel">
+      <div class="result-banner" id="round-result-banner">
+        <div class="result-icon" id="round-result-icon">🏆</div>
+        <div class="result-text" id="round-result-text">ผล</div>
+      </div>
+      <div style="text-align:center;color:var(--muted);font-size:.9rem;margin-bottom:16px" id="next-round-msg"></div>
+      <button class="btn btn-primary btn-full" id="next-round-btn" onclick="goNextRound()">เลือกการ์ดรอบต่อไป →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- SECTION: Game finished                        -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div class="section" id="sec-finished">
+    <div class="panel">
+      <div class="panel-title center" style="justify-content:center;font-size:1.4rem">🏁 จบเกม!</div>
+
+      <div style="text-align:center;margin:16px 0">
+        <div id="winner-text" style="font-size:1.6rem;font-weight:900;margin-bottom:6px"></div>
+        <div id="winner-sub" style="color:var(--muted);font-size:.9rem"></div>
+      </div>
+
+      <table class="score-table" id="final-table">
+        <thead>
+          <tr>
+            <th>ผู้เล่น</th>
+            <th>คะแนน</th>
+          </tr>
+        </thead>
+        <tbody id="final-tbody"></tbody>
+      </table>
+
+      <button class="btn btn-primary btn-full" onclick="backToLobby()">🏠 กลับหน้าหลัก</button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ─── URL params ───────────────────────────────────────────────
+const params   = new URLSearchParams(location.search);
+const ROOM_ID  = params.get('room')   || '';
+const MY_ID    = params.get('player') || '';
+const MY_NAME  = decodeURIComponent(params.get('name') || '');
+const API_URL  = 'api.php';
+
+// ─── State ───────────────────────────────────────────────────
+let room         = null;
+let myRole       = null;      // 'host' | 'guest'
+let oppId        = null;
+let oppName      = null;
+let pollTimer    = null;
+let cardTimer    = null;
+let cardSecs     = 30;
+let playTimer    = null;
+let playSecs     = 60;
+let countTimer   = null;
+let usedIndices  = [];
+let selectedCard = null;
+let roundWon     = false;
+let answerLocked = false;
+
+// ─── API ──────────────────────────────────────────────────────
+async function api(action, data = {}) {
+  try {
+    const res = await fetch(API_URL + '?action=' + action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...data })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } catch(e) { console.error('API error:', e); return { ok: false }; }
+}
+
+// ─── Sections ────────────────────────────────────────────────
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ─── Update scoreboard header ────────────────────────────────
+function updateHeader(r) {
+  if (!r) return;
+  const myScore  = r.scores[MY_ID]  ?? 0;
+  const oppScore = r.scores[oppId]  ?? 0;
+  document.getElementById('my-score').textContent  = myScore;
+  document.getElementById('opp-score').textContent = oppScore;
+  const round = (r.round || 0) + 1;
+  document.getElementById('round-indicator').textContent = `รอบที่ ${Math.min(round,5)}/5`;
+}
+
+// ─── Main poll ────────────────────────────────────────────────
+async function pollRoom() {
+  const res = await api('get_room', { room_id: ROOM_ID });
+  if (!res.ok || !res.room) return;
+  room = res.room;
+
+  // Determine role
+  myRole  = (room.host_id === MY_ID) ? 'host' : 'guest';
+  oppId   = (myRole === 'host') ? room.guest_id   : room.host_id;
+  oppName = (myRole === 'host') ? room.guest_name : room.host_name;
+
+  document.getElementById('my-name-label').textContent  = MY_NAME;
+  document.getElementById('opp-name-label').textContent = oppName;
+
+  const topicLabels = { addition:'บวก', subtraction:'ลบ', multiplication:'คูณ', division:'หาร', mixed:'ผสม' };
+  const levelLabels = { easy:'ง่าย', medium:'ปานกลาง', hard:'ยาก', extreme:'ยากมาก' };
+  document.getElementById('topic-display').textContent = topicLabels[room.topic] || room.topic;
+  document.getElementById('level-display').textContent = levelLabels[room.level] || room.level;
+
+  updateHeader(room);
+  usedIndices = room.cards_used || [];
+
+  handleStatus(room.status, room);
+}
+
+// ─── Status handler ───────────────────────────────────────────
+let lastStatus = '';
+function handleStatus(status, r) {
+  // Avoid re-triggering same status
+  if (status === lastStatus && status !== 'playing' && status !== 'countdown') return;
+  lastStatus = status;
+
+  if (status === 'waiting') {
+    showSection('sec-waiting');
+    document.getElementById('wait-msg').textContent = 'รอ ' + oppName + ' เข้าร่วม...';
+  }
+  else if (status === 'topic_select') {
+    // Guest side: host already set topic — just wait
+    showSection('sec-waiting');
+    document.getElementById('wait-msg').textContent = 'กำลังโหลดห้องเกม...';
+  }
+  else if (status === 'card_select') {
+    clearTimers();
+    showSection('sec-cards');
+    renderCards(r);
+    startCardTimer();
+    selectedCard = null;
+    answerLocked = false;
+  }
+  else if (status === 'waiting_opponent') {
+    clearTimers();
+    showSection('sec-wait-opp');
+    // Keep polling
+  }
+  else if (status === 'countdown') {
+    clearTimers();
+    showSection('sec-countdown');
+    renderRevealCards(r);
+    startCountdown(r);
+  }
+  else if (status === 'playing') {
+    if (lastStatus !== 'playing' || !document.getElementById('sec-playing').classList.contains('active')) {
+      clearTimers();
+      showSection('sec-playing');
+      const myCardIdx = (myRole === 'host') ? r.host_card : r.guest_card;
+      const q = r.questions[myCardIdx];
+      document.getElementById('question-text').textContent = q ? q.question : '?';
+      document.getElementById('answer-input').value = '';
+      document.getElementById('answer-input').className = 'answer-input';
+      document.getElementById('play-status').textContent = '';
+      answerLocked = false;
+      roundWon = false;
+      startPlayTimer(r);
+      setTimeout(() => document.getElementById('answer-input').focus(), 100);
+    }
+    // Check if opponent already won
+    if (r.round_winner && r.round_winner !== MY_ID && !roundWon) {
+      handleRoundEnd(r, false);
+    }
+  }
+  else if (status === 'round_end') {
+    clearTimers();
+    if (!document.getElementById('sec-round-end').classList.contains('active')) {
+      handleRoundEnd(r, r.round_winner === MY_ID);
+    }
+  }
+  else if (status === 'finished') {
+    clearTimers();
+    showFinished(r);
+  }
+  else if (status === 'rejected') {
+    clearTimers();
+    alert('คำเชิญถูกปฏิเสธ');
+    backToLobby();
+  }
+}
+
+// ─── Card rendering ───────────────────────────────────────────
+function renderCards(r) {
+  const grid = document.getElementById('cards-grid');
+  const used = r.cards_used || [];
+  const cardIcons = ['🌟','🔥','💎','⚡','🎯'];
+  grid.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const isUsed = used.includes(i);
+    const div = document.createElement('div');
+    div.className = 'card' + (isUsed ? ' used' : '');
+    div.innerHTML = `
+      <div class="card-icon">${cardIcons[i]}</div>
+      <div class="card-num">${i + 1}</div>
+      <div class="card-label">${isUsed ? 'ใช้แล้ว' : 'การ์ด'}</div>`;
+    if (!isUsed) div.onclick = () => pickCard(i);
+    grid.appendChild(div);
+  }
+}
+
+async function pickCard(idx) {
+  if (selectedCard !== null) return;
+  selectedCard = idx;
+  clearTimers();
+  // Highlight
+  document.querySelectorAll('.card').forEach((c, i) => {
+    if (i === idx) c.classList.add('selected');
+  });
+  document.getElementById('card-status').textContent = 'รอคู่แข่งเลือกการ์ด...';
+  const r = await api('select_card', { room_id: ROOM_ID, player_id: MY_ID, card_index: idx });
+  if (r.ok) { room = r.room; handleStatus(r.room.status, r.room); }
+}
+
+// ─── Card timer (30s) ─────────────────────────────────────────
+function startCardTimer() {
+  cardSecs = 30;
+  updateCardTimer(cardSecs);
+  cardTimer = setInterval(() => {
+    cardSecs--;
+    updateCardTimer(cardSecs);
+    if (cardSecs <= 0) {
+      clearInterval(cardTimer);
+      if (selectedCard === null) autoPickCard();
+    }
+  }, 1000);
+}
+
+function updateCardTimer(s) {
+  const bar  = document.getElementById('card-timer-bar');
+  const txt  = document.getElementById('card-timer-text');
+  if (!bar || !txt) return;
+  const pct  = s / 30;
+  const circ = 2 * Math.PI * 35;
+  bar.style.strokeDashoffset = circ * (1 - pct);
+  bar.style.stroke = s > 15 ? 'var(--green)' : s > 8 ? 'var(--gold)' : 'var(--red)';
+  txt.textContent = s;
+}
+
+function autoPickCard() {
+  // Pick first unused
+  const used = room ? (room.cards_used || []) : [];
+  for (let i = 0; i < 5; i++) {
+    if (!used.includes(i)) { pickCard(i); return; }
+  }
+}
+
+// ─── Play timer (60s) ─────────────────────────────────────────
+function startPlayTimer(r) {
+  playSecs = 60;
+  updatePlayTimer(playSecs);
+  playTimer = setInterval(() => {
+    if (answerLocked || roundWon) { clearInterval(playTimer); return; }
+    playSecs--;
+    updatePlayTimer(playSecs);
+    if (playSecs <= 0) {
+      clearInterval(playTimer);
+      document.getElementById('play-status').textContent = 'หมดเวลา! รอดูผล...';
+    }
+  }, 1000);
+}
+
+function updatePlayTimer(s) {
+  const bar = document.getElementById('play-timer-bar');
+  const txt = document.getElementById('play-timer-text');
+  if (!bar || !txt) return;
+  const circ = 2 * Math.PI * 35;
+  bar.style.strokeDashoffset = circ * (1 - s / 60);
+  bar.style.stroke = s > 30 ? 'var(--green)' : s > 15 ? 'var(--gold)' : 'var(--red)';
+  txt.textContent = s;
+}
+
+// ─── Countdown (5s) ──────────────────────────────────────────
+function startCountdown(r) {
+  let c = 5;
+  document.getElementById('big-count').textContent = c;
+  countTimer = setInterval(async () => {
+    c--;
+    document.getElementById('big-count').textContent = c;
+    if (c <= 0) {
+      clearInterval(countTimer);
+      // Host triggers start_round
+      if (myRole === 'host') {
+        await api('start_round', { room_id: ROOM_ID });
+      }
+      showSection('sec-playing');
+      const q = r.questions[(myRole === 'host') ? r.host_card : r.guest_card];
+      document.getElementById('question-text').textContent = q ? q.question : '?';
+      document.getElementById('answer-input').value = '';
+      document.getElementById('answer-input').className = 'answer-input';
+      answerLocked = false;
+      roundWon = false;
+      room.status = 'playing';
+      lastStatus = 'playing';
+      startPlayTimer(r);
+      setTimeout(() => document.getElementById('answer-input').focus(), 100);
+    }
+  }, 1000);
+}
+
+function renderRevealCards(r) {
+  const myIdx  = (myRole === 'host') ? r.host_card  : r.guest_card;
+  const oppIdx = (myRole === 'host') ? r.guest_card : r.host_card;
+  const myQ    = r.questions[myIdx];
+  const oppQ   = r.questions[oppIdx];
+  document.getElementById('reveal-cards').innerHTML = `
+    <div class="card-reveal">
+      <div class="q-num">การ์ดของคุณ (#${myIdx + 1})</div>
+      <div class="q-text" style="color:var(--accent2)">???</div>
+    </div>
+    <div style="font-family:'Orbitron',sans-serif;font-size:1.5rem;color:var(--muted)">VS</div>
+    <div class="card-reveal">
+      <div class="q-num">การ์ดของ ${esc(oppName)} (#${(oppIdx ?? 0) + 1})</div>
+      <div class="q-text" style="color:var(--accent)">???</div>
+    </div>`;
+}
+
+// ─── Submit answer ────────────────────────────────────────────
+function handleAnswerKey(e) {
+  if (e.key === 'Enter') submitAnswer();
+}
+
+async function submitAnswer() {
+  if (answerLocked) return;
+  const val = document.getElementById('answer-input').value.trim();
+  if (val === '') return;
+  answerLocked = true;
+  document.getElementById('play-status').textContent = 'กำลังตรวจ...';
+
+  const res = await api('submit_answer', {
+    room_id: ROOM_ID, player_id: MY_ID, answer: val
+  });
+  if (!res.ok) { answerLocked = false; return; }
+
+  if (res.correct) {
+    clearTimers();
+    roundWon = true;
+    document.getElementById('answer-input').classList.add('correct');
+    room = res.room;
+    updateHeader(room);
+    setTimeout(() => handleRoundEnd(res.room, true), 600);
+  } else {
+    answerLocked = false;
+    document.getElementById('answer-input').classList.add('wrong');
+    document.getElementById('play-status').textContent = '❌ ผิด! ลองใหม่';
+    setTimeout(() => {
+      document.getElementById('answer-input').classList.remove('wrong');
+      document.getElementById('play-status').textContent = '';
+    }, 800);
+  }
+}
+
+// ─── Round end ────────────────────────────────────────────────
+function handleRoundEnd(r, iWon) {
+  clearTimers();
+  updateHeader(r);
+  showSection('sec-round-end');
+
+  const banner = document.getElementById('round-result-banner');
+  const icon   = document.getElementById('round-result-icon');
+  const text   = document.getElementById('round-result-text');
+
+  if (iWon) {
+    banner.className = 'result-banner result-win';
+    icon.textContent = '🏆';
+    text.textContent = 'คุณชนะรอบนี้!';
+  } else if (r.round_winner === 'draw' || !r.round_winner) {
+    banner.className = 'result-banner result-draw';
+    icon.textContent = '🤝';
+    text.textContent = 'เสมอ!';
+  } else {
+    banner.className = 'result-banner result-lose';
+    icon.textContent = '💔';
+    text.textContent = (oppName || 'คู่แข่ง') + ' ชนะรอบนี้!';
+  }
+
+  if (r.status === 'finished') {
+    document.getElementById('next-round-btn').style.display = 'none';
+    document.getElementById('next-round-msg').textContent = '';
+    setTimeout(() => showFinished(r), 2000);
+  } else {
+    const remaining = 5 - (r.cards_used || []).length;
+    document.getElementById('next-round-msg').textContent =
+      `การ์ดที่เหลือ: ${remaining} ใบ · รอบถัดไปรอคุณอยู่!`;
+    document.getElementById('next-round-btn').style.display = '';
+  }
+}
+
+async function goNextRound() {
+  const res = await api('next_round', { room_id: ROOM_ID });
+  if (res.ok) { room = res.room; handleStatus('card_select', res.room); }
+}
+
+// ─── Finished ────────────────────────────────────────────────
+function showFinished(r) {
+  clearTimers();
+  showSection('sec-finished');
+  const myScore  = r.scores[MY_ID]  ?? 0;
+  const oppScore = r.scores[oppId]  ?? 0;
+  const wEl = document.getElementById('winner-text');
+  const sEl = document.getElementById('winner-sub');
+  if (r.game_winner === 'draw') {
+    wEl.innerHTML = '🤝 เสมอ!';
+    sEl.textContent = 'ทั้งสองทำได้เท่ากัน!';
+  } else if (r.game_winner === MY_ID) {
+    wEl.innerHTML = `🏆 <span style="color:var(--gold)">${esc(MY_NAME)}</span> ชนะ!`;
+    sEl.textContent = 'ยอดเยี่ยม! คุณเก่งมาก!';
+  } else {
+    wEl.innerHTML = `🏆 <span style="color:var(--gold)">${esc(r.game_winner_name || oppName)}</span> ชนะ!`;
+    sEl.textContent = 'เล่นได้ดีมาก ลองใหม่อีกครั้ง!';
+  }
+  document.getElementById('final-tbody').innerHTML = `
+    <tr class="${myScore > oppScore ? 'winner' : ''}">
+      <td>${esc(MY_NAME)} ${myScore > oppScore ? '👑' : ''}</td>
+      <td class="big-score" style="color:${myScore > oppScore ? 'var(--gold)' : 'var(--text)'}">${myScore}</td>
+    </tr>
+    <tr class="${oppScore > myScore ? 'winner' : ''}">
+      <td>${esc(oppName)} ${oppScore > myScore ? '👑' : ''}</td>
+      <td class="big-score" style="color:${oppScore > myScore ? 'var(--gold)' : 'var(--text)'}">${oppScore}</td>
+    </tr>`;
+}
+
+// ─── Helpers ─────────────────────────────────────────────────
+function clearTimers() {
+  clearInterval(cardTimer);
+  clearInterval(playTimer);
+  clearInterval(countTimer);
+}
+function backToLobby() { window.location.href = 'index.html'; }
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Long-poll loop ───────────────────────────────────────────
+let pollActive = true;
+async function pollLoop() {
+  if (!pollActive) return;
+  try { await pollRoom(); } catch(e) {}
+  setTimeout(pollLoop, 2000);
+}
+
+// ─── Init ─────────────────────────────────────────────────────
+if (!ROOM_ID || !MY_ID) {
+  alert('ข้อมูลไม่ถูกต้อง กลับหน้าหลัก');
+  backToLobby();
+} else {
+  pollLoop();
+}
+
+// Stop polling when tab hidden to save resources
+document.addEventListener('visibilitychange', () => {
+  pollActive = !document.hidden;
+  if (!document.hidden) pollLoop();
+});
+</script>
+
+</body>
+</html>
